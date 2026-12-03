@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Meal Builder</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      max-width: 1100px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
+      padding: 24px 20px 32px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 span {
+      background: #e2e8f0;
+      font-size: 1rem;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-weight: 500;
+      color: #334155;
+    }
+
+    .subhead {
+      color: #64748b;
+      margin-bottom: 24px;
+      font-size: 1rem;
+      border-left: 3px solid #94a3b8;
+      padding-left: 12px;
+    }
+
+    /* search */
+    .search-section {
+      margin-bottom: 24px;
+    }
+
+    .search-bar {
+      width: 100%;
+      padding: 16px 18px;
+      font-size: 1rem;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 20px;
+      background: white;
+      transition: 0.2s;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .search-bar:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+    }
+
+    /* food list */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 4px 2px 8px;
+      margin-top: 12px;
+      border-radius: 16px;
+      scrollbar-width: thin;
+    }
+
+    .food-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .food-card:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      transform: scale(1.01);
+    }
+
+    .food-card.active {
+      background: #eef2ff;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+
+    .food-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.3;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+
+    .food-macros {
+      font-size: 0.7rem;
+      color: #475569;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .food-macros span {
+      background: #ffffff;
+      padding: 2px 8px;
+      border-radius: 40px;
+      border: 1px solid #e2e8f0;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* add section */
+    .add-section {
+      background: #ffffff;
+      border-radius: 20px;
+      margin: 24px 0 28px;
+      padding: 20px 20px 20px;
+      border: 1px solid #e9eef3;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    .selected-food {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .selected-name {
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #1e293b;
+    }
+
+    .selected-name .empty-label {
+      font-weight: 400;
+      color: #94a3b8;
+      font-size: 1rem;
+    }
+
+    .macro-preview {
+      font-size: 0.85rem;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 8px 14px;
+      border-radius: 40px;
+    }
+
+    .add-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .add-controls input {
+      flex: 1;
+      min-width: 120px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .add-controls input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    }
+
+    button {
+      background: #0f172a;
+      color: white;
+      border: none;
+      border-radius: 40px;
+      padding: 14px 24px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #1e293b;
+      transform: scale(0.98);
+    }
+
+    button.secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #e2e8f0;
+    }
+
+    button.secondary:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    button.danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    button.danger:hover {
+      background: #fecaca;
+    }
+
+    button.small {
+      padding: 10px 18px;
+      font-size: 0.85rem;
+    }
+
+    button.icon-only {
+      padding: 10px 14px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
+    button.icon-only:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* table */
+    .meal-section {
+      margin-top: 12px;
+    }
+
+    .meal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .meal-header h2 {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    .meal-table-wrapper {
+      overflow-x: auto;
+      border-radius: 20px;
+      border: 1px solid #eef2f6;
+      background: white;
+      margin-bottom: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      font-size: 0.9rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 16px 12px 12px;
+      background: #fafcff;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border-bottom: 1px solid #e9eef3;
+    }
+
+    td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .food-cell {
+      font-weight: 500;
+    }
+
+    .grams-cell {
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .macro-cell {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delete-btn {
+      background: transparent;
+      color: #94a3b8;
+      padding: 6px 10px;
+      font-size: 1.2rem;
+      line-height: 1;
+      border-radius: 30px;
+      transition: 0.15s;
+      border: none;
+    }
+
+    .delete-btn:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .totals-row {
+      background: #f8fafc;
+      font-weight: 700;
+      border-top: 2px solid #e2e8f0;
+    }
+
+    .totals-row td {
+      padding: 18px 12px;
+      font-size: 0.95rem;
+    }
+
+    .macro-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px 24px;
+      border: 1px solid #eef2f6;
+      margin: 20px 0 28px;
+      align-items: center;
+    }
+
+    .macro-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .macro-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .macro-dot.protein { background: #3b82f6; }
+    .macro-dot.carbs { background: #f59e0b; }
+    .macro-dot.fat { background: #ef4444; }
+
+    .macro-value {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* saved meals */
+    .saved-section {
+      margin-top: 36px;
+      border-top: 1px solid #eef2f6;
+      padding-top: 24px;
+    }
+
+    .saved-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .saved-header h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .saved-item {
+      background: #f9fcff;
+      border: 1px solid #e9eef3;
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: 0.1s;
+    }
+
+    .saved-item:hover {
+      background: #f8fafc;
+    }
+
+    .saved-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .saved-name {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .saved-meta {
+      font-size: 0.8rem;
+      color: #64748b;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .saved-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .empty-state {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      padding: 24px 0;
+      text-align: center;
+      background: #fafcff;
+      border-radius: 20px;
+      border: 1px dashed #cbd5e1;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      z-index: 1000;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      .app { padding: 18px 14px 24px; }
+      h1 { font-size: 1.6rem; }
+      .food-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+      .add-controls button { width: 100%; }
+      .macro-breakdown { flex-direction: column; align-items: flex-start; }
+      .saved-item { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>
+    🥗 Meal Builder
+    <span>30+ foods</span>
+  </h1>
+  <div class="subhead">search, add, track — per 100g</div>
+
+  <!-- Search + Food Grid -->
+  <div class="search-section">
+    <input type="text" id="searchInput" class="search-bar" placeholder="🔍 Search foods (chicken, rice, oats...)" autocomplete="off">
+    <div id="foodGrid" class="food-grid"></div>
+  </div>
+
+  <!-- Add to meal -->
+  <div class="add-section" id="addSection">
+    <div class="selected-food">
+      <div class="selected-name" id="selectedFoodName"><span class="empty-label">Select a food</span></div>
+      <div class="macro-preview" id="macroPreview">—</div>
+    </div>
+    <div class="add-controls">
+      <input type="number" id="gramsInput" placeholder="Grams (e.g. 150)" min="0.1" step="any" value="100">
+      <button id="addBtn">➕ Add to meal</button>
+    </div>
+  </div>
+
+  <!-- Meal Table -->
+  <div class="meal-section">
+    <div class="meal-header">
+      <h2>🍽️ Current meal</h2>
+      <button class="secondary small" id="clearMealBtn">Clear all</button>
+    </div>
+    <div class="meal-table-wrapper">
+      <table id="mealTable">
+        <thead>
+          <tr>
+            <th>Food</th>
+            <th>Grams</th>
+            <th>Cal</th>
+            <th>Protein</th>
+            <th>Carbs</th>
+            <th>Fat</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="mealBody">
+          <!-- dynamic rows -->
+        </tbody>
+        <tfoot id="mealFoot">
+          <tr class="totals-row">
+            <td><strong>Totals</strong></td>
+            <td id="totalGrams">0 g</td>
+            <td id="totalCal">0 kcal</td>
+            <td id="totalProtein">0 g</td>
+            <td id="totalCarbs">0 g</td>
+            <td id="totalFat">0 g</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Macro breakdown -->
+    <div class="macro-breakdown" id="macroBreakdown">
+      <div class="macro-pill"><span class="macro-dot protein"></span> Protein: <span class="macro-value" id="pctProtein">0%</span></div>
+      <div class="macro-pill"><span class="macro-dot carbs"></span> Carbs: <span class="macro-value" id="pctCarbs">0%</span></div>
+      <div class="macro-pill"><span class="macro-dot fat"></span> Fat: <span class="macro-value" id="pctFat">0%</span></div>
+    </div>
+  </div>
+
+  <!-- Saved meals -->
+  <div class="saved-section">
+    <div class="saved-header">
+      <h2>📁 Saved meals</h2>
+    </div>
+    <div id="savedListContainer" class="saved-list">
+      <!-- saved items -->
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // ---------- FOOD DATABASE (30+ items) ----------
+  const FOODS = [
+    { name: "Chicken breast", cal: 165, protein: 31, carbs: 0, fat: 3.6 },
+    { name: "White rice (cooked)", cal: 130, protein: 2.7, carbs: 28, fat: 0.3 },
+    { name: "Brown rice (cooked)", cal: 123, protein: 2.6, carbs: 26, fat: 0.9 },
+    { name: "Eggs (whole)", cal: 155, protein: 13, carbs: 1.1, fat: 11 },
+    { name: "Oats (dry)", cal: 389, protein: 16.9, carbs: 66, fat: 6.9 },
+    { name: "Banana", cal: 89, protein: 1.1, carbs: 23, fat: 0.3 },
+    { name: "Greek yogurt (plain)", cal: 59, protein: 10, carbs: 3.6, fat: 0.4 },
+    { name: "Almonds", cal: 579, protein: 21, carbs: 22, fat: 50 },
+    { name: "Salmon (raw)", cal: 208, protein: 20, carbs: 0, fat: 13 },
+    { name: "Tuna (canned in water)", cal: 116, protein: 26, carbs: 0, fat: 0.8 },
+    { name: "Broccoli", cal: 34, protein: 2.8, carbs: 6.6, fat: 0.4 },
+    { name: "Sweet potato", cal: 86, protein: 1.6, carbs: 20, fat: 0.1 },
+    { name: "Potato (boiled)", cal: 87, protein: 1.9, carbs: 20, fat: 0.1 },
+    { name: "Pasta (cooked)", cal: 131, protein: 5, carbs: 25, fat: 1.1 },
+    { name: "Quinoa (cooked)", cal: 120, protein: 4.4, carbs: 21, fat: 1.9 },
+    { name: "Avocado", cal: 160, protein: 2, carbs: 8.5, fat: 14.7 },
+    { name: "Olive oil", cal: 884, protein: 0, carbs: 0, fat: 100 },
+    { name: "Peanut butter", cal: 588, protein: 25, carbs: 20, fat: 50 },
+    { name: "Whey protein", cal: 400, protein: 80, carbs: 8, fat: 7 },
+    { name: "Tofu (firm)", cal: 144, protein: 15, carbs: 4.3, fat: 8.7 },
+    { name: "Lentils (cooked)", cal: 116, protein: 9, carbs: 20, fat: 0.4 },
+    { name: "Chickpeas (cooked)", cal: 164, protein: 8.9, carbs: 27, fat: 2.6 },
+    { name: "Black beans (cooked)", cal: 132, protein: 8.9, carbs: 24, fat: 0.5 },
+    { name: "Cottage cheese (2%)", cal: 84, protein: 11, carbs: 4.3, fat: 2.3 },
+    { name: "Milk (2%)", cal: 50, protein: 3.3, carbs: 4.8, fat: 2 },
+    { name: "Cheddar cheese", cal: 403, protein: 25, carbs: 1.3, fat: 33 },
+    { name: "Apple", cal: 52, protein: 0.3, carbs: 14, fat: 0.2 },
+    { name: "Blueberries", cal: 57, protein: 0.7, carbs: 14, fat: 0.3 },
+    { name: "Spinach", cal: 23, protein: 2.9, carbs: 3.6, fat: 0.4 },
+    { name: "Carrots", cal: 41, protein: 0.9, carbs: 10, fat: 0.2 },
+    { name: "Bread (whole wheat)", cal: 247, protein: 13, carbs: 41, fat: 3.4 },
+    { name: "Butter", cal: 717, protein: 0.9, carbs: 0.1, fat: 81 },
+    { name: "Honey", cal: 304, protein: 0.3, carbs: 82, fat: 0 },
+    { name: "Dark chocolate (70%)", cal: 598, protein: 7.8, carbs: 46, fat: 43 },
+    { name: "Beef (lean ground)", cal: 250, protein: 26, carbs: 0, fat: 15 },
+  ];
+
+  // ---------- STATE ----------
+  let currentMeal = [];           // [{ foodName, grams, cal, protein, carbs, fat }]
+  let selectedFood = null;
+  let savedMeals = [];            // [{ id, name, items: [...], totals: {...} }]
+
+  // ---------- DOM REFS ----------
+  const searchInput = document.getElementById('searchInput');
+  const foodGrid = document.getElementById('foodGrid');
+  const selectedFoodName = document.getElementById('selectedFoodName');
+  const macroPreview = document.getElementById('macroPreview');
+  const gramsInput = document.getElementById('gramsInput');
+  const addBtn = document.getElementById('addBtn');
+  const mealBody = document.getElementById('mealBody');
+  const totalGramsEl = document.getElementById('totalGrams');
+  const totalCalEl = document.getElementById('totalCal');
+  const totalProteinEl = document.getElementById('totalProtein');
+  const totalCarbsEl = document.getElementById('totalCarbs');
+  const totalFatEl = document.getElementById('totalFat');
+  const pctProteinEl = document.getElementById('pctProtein');
+  const pctCarbsEl = document.getElementById('pctCarbs');
+  const pctFatEl = document.getElementById('pctFat');
+  const clearMealBtn = document.getElementById('clearMealBtn');
+  const savedListContainer = document.getElementById('savedListContainer');
+  const toastEl = document.getElementById('toast');
+
+  // ---------- LOCALSTORAGE ----------
+  const STORAGE_KEY = 'mealBuilder_savedMeals';
+
+  function loadSavedMeals() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) savedMeals = JSON.parse(raw);
+    } catch (e) {
+      savedMeals = [];
+    }
+  }
+
+  function persistSavedMeals() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedMeals));
+  }
+
+  // ---------- TOAST ----------
+  let toastTimer;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  // ---------- RENDER FOOD GRID ----------
+  function renderFoodGrid(filter = '') {
+    const lowerFilter = filter.trim().toLowerCase();
+    const filtered = FOODS.filter(f => f.name.toLowerCase().includes(lowerFilter));
+    foodGrid.innerHTML = '';
+    if (filtered.length === 0) {
+      foodGrid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#94a3b8;">No foods found</div>';
+      return;
+    }
+    filtered.forEach(food => {
+      const card = document.createElement('div');
+      card.className = 'food-card' + (selectedFood && selectedFood.name === food.name ? ' active' : '');
+      card.dataset.foodName = food.name;
+      card.innerHTML = `
+        <div class="food-name">${food.name}</div>
+        <div class="food-macros">
+          <span>${food.cal} kcal</span>
+          <span>P ${food.protein}g</span>
+          <span>C ${food.carbs}g</span>
+          <span>F ${food.fat}g</span>
+        </div>
+      `;
+      card.addEventListener('click', () => selectFood(food));
+      foodGrid.appendChild(card);
+    });
+  }
+
+  // ---------- SELECT FOOD ----------
+  function selectFood(food) {
+    selectedFood = food;
+    selectedFoodName.innerHTML = food.name;
+    macroPreview.textContent = `${food.cal} kcal · P ${food.protein}g · C ${food.carbs}g · F ${food.fat}g  (per 100g)`;
+    renderFoodGrid(searchInput.value);
+  }
+
+  // ---------- CLEAR SELECTION (if food deleted from list not needed) ----------
+  function clearSelection() {
+    selectedFood = null;
+    selectedFoodName.innerHTML = '<span class="empty-label">Select a food</span>';
+    macroPreview.textContent = '—';
+    renderFoodGrid(searchInput.value);
+  }
+
+  // ---------- ADD TO MEAL ----------
+  function addToMeal() {
+    if (!selectedFood) {
+      showToast('Please select a food first');
+      return;
+    }
+    const grams = parseFloat(gramsInput.value);
+    if (isNaN(grams) || grams <= 0) {
+      showToast('Grams must be a positive number');
+      return;
+    }
+    // calculate macros
+    const factor = grams / 100;
+    const cal = +(selectedFood.cal * factor).toFixed(1);
+    const protein = +(selectedFood.protein * factor).toFixed(1);
+    const carbs = +(selectedFood.carbs * factor).toFixed(1);
+    const fat = +(selectedFood.fat * factor).toFixed(1);
+
+    currentMeal.push({
+      foodName: selectedFood.name,
+      grams: +grams.toFixed(1),
+      cal,
+      protein,
+      carbs,
+      fat
+    });
+
+    renderMealTable();
+    updateTotalsAndBreakdown();
+    gramsInput.value = 100;  // reset
+    showToast(`Added ${selectedFood.name}`);
+  }
+
+  // ---------- DELETE MEAL ITEM ----------
+  function deleteMealItem(index) {
+    currentMeal.splice(index, 1);
+    renderMealTable();
+    updateTotalsAndBreakdown();
+  }
+
+  // ---------- CLEAR MEAL ----------
+  function clearMeal() {
+    if (currentMeal.length === 0) return;
+    currentMeal = [];
+    renderMealTable();
+    updateTotalsAndBreakdown();
+    showToast('Meal cleared');
+  }
+
+  // ---------- RENDER MEAL TABLE ----------
+  function renderMealTable() {
+    mealBody.innerHTML = '';
+    if (currentMeal.length === 0) {
+      mealBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px 12px; color:#94a3b8;">No items yet — select a food and add it</td></tr>`;
+      return;
+    }
+    currentMeal.forEach((item, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="food-cell">${item.foodName}</td>
+        <td class="grams-cell">${item.grams} g</td>
+        <td class="macro-cell">${item.cal} kcal</td>
+        <td class="macro-cell">${item.protein} g</td>
+        <td class="macro-cell">${item.carbs} g</td>
+        <td class="macro-cell">${item.fat} g</td>
+        <td><button class="delete-btn" data-index="${idx}" title="Remove">✕</button></td>
+      `;
+      mealBody.appendChild(tr);
+    });
+
+    // attach delete listeners
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const index = parseInt(e.currentTarget.dataset.index);
+        deleteMealItem(index);
+      });
+    });
+  }
+
+  // ---------- UPDATE TOTALS & MACRO BREAKDOWN ----------
+  function updateTotalsAndBreakdown() {
+    let totalGrams = 0, totalCal = 0, totalProtein = 0, totalCarbs = 0, totalFat = 0;
+    currentMeal.forEach(item => {
+      totalGrams += item.grams;
+      totalCal += item.cal;
+      totalProtein += item.protein;
+      totalCarbs += item.carbs;
+      totalFat += item.fat;
+    });
+
+    totalGramsEl.textContent = totalGrams.toFixed(1) + ' g';
+    totalCalEl.textContent = totalCal.toFixed(1) + ' kcal';
+    totalProteinEl.textContent = totalProtein.toFixed(1) + ' g';
+    totalCarbsEl.textContent = totalCarbs.toFixed(1) + ' g';
+    totalFatEl.textContent = totalFat.toFixed(1) + ' g';
+
+    // macro % of calories (protein 4, carbs 4, fat 9)
+    const calFromProtein = totalProtein * 4;
+    const calFromCarbs = totalCarbs * 4;
+    const calFromFat = totalFat * 9;
+    const totalMacroCal = calFromProtein + calFromCarbs + calFromFat;
+
+    let pctP = 0, pctC = 0, pctF = 0;
+    if (totalMacroCal > 0) {
+      pctP = (calFromProtein / totalMacroCal) * 100;
+      pctC = (calFromCarbs / totalMacroCal) * 100;
+      pctF = (calFromFat / totalMacroCal) * 100;
+    }
+    pctProteinEl.textContent = pctP.toFixed(1) + '%';
+    pctCarbsEl.textContent = pctC.toFixed(1) + '%';
+    pctFatEl.textContent = pctF.toFixed(1) + '%';
+  }
+
+  // ---------- SAVE MEAL ----------
+  function promptSaveMeal() {
+    if (currentMeal.length === 0) {
+      showToast('Cannot save an empty meal');
+      return;
+    }
+    const mealName = prompt('Name your meal (e.g. "Post-gym lunch"):', 'My meal');
+    if (mealName === null) return;
+    const trimmed = mealName.trim();
+    if (!trimmed) {
+      showToast('Please enter a name');
+      return;
+    }
+
+    let totalGrams = 0, totalCal = 0, totalProtein = 0, totalCarbs = 0, totalFat = 0;
+    currentMeal.forEach(item => {
+      totalGrams += item.grams;
+      totalCal += item.cal;
+      totalProtein += item.protein;
+      totalCarbs += item.carbs;
+      totalFat += item.fat;
+    });
+
+    const newSaved = {
+      id: Date.now() + '-' + Math.random().toString(36).substr(2, 6),
+      name: trimmed,
+      items: JSON.parse(JSON.stringify(currentMeal)),
+      totals: {
+        grams: +totalGrams.toFixed(1),
+        cal: +totalCal.toFixed(1),
+        protein: +totalProtein.toFixed(1),
+        carbs: +totalCarbs.toFixed(1),
+        fat: +totalFat.toFixed(1)
+      }
+    };
+
+    savedMeals.push(newSaved);
+    persistSavedMeals();
+    renderSavedMeals();
+    showToast(`Meal "${trimmed}" saved`);
+  }
+
+  // ---------- RENDER SAVED MEALS ----------
+  function renderSavedMeals() {
+    savedListContainer.innerHTML = '';
+    if (savedMeals.length === 0) {
+      savedListContainer.innerHTML = '<div class="empty-state">No saved meals yet. Add items and save your first meal.</div>';
+      return;
+    }
+    savedMeals.forEach(meal => {
+      const div = document.createElement('div');
+      div.className = 'saved-item';
+      const totals = meal.totals;
+      div.innerHTML = `
+        <div class="saved-info">
+          <div class="saved-name">${escapeHtml(meal.name)}</div>
+          <div class="saved-meta">
+            <span>${totals.cal} kcal</span>
+            <span>P ${totals.protein}g</span>
+            <span>C ${totals.carbs}g</span>
+            <span>F ${totals.fat}g</span>
+            <span>${totals.grams} g total</span>
+          </div>
+        </div>
+        <div class="saved-actions">
+          <button class="secondary small load-btn" data-id="${meal.id}">Load</button>
+          <button class="danger small delete-saved-btn" data-id="${meal.id}">Delete</button>
+        </div>
+      `;
+      savedListContainer.appendChild(div);
+    });
+
+    // attach listeners
+    document.querySelectorAll('.load-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        loadSavedMeal(id);
+      });
+    });
+    document.querySelectorAll('.delete-saved-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        deleteSavedMeal(id);
+      });
+    });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // ---------- LOAD SAVED MEAL ----------
+  function loadSavedMeal(id) {
+    const meal = savedMeals.find(m => m.id === id);
+    if (!meal) return;
+    currentMeal = JSON.parse(JSON.stringify(meal.items));
+    renderMealTable();
+    updateTotalsAndBreakdown();
+    showToast(`Loaded "${meal.name}"`);
+  }
+
+  // ---------- DELETE SAVED MEAL ----------
+  function deleteSavedMeal(id) {
+    savedMeals = savedMeals.filter(m => m.id !== id);
+    persistSavedMeals();
+    renderSavedMeals();
+    showToast('Saved meal deleted');
+  }
+
+  // ---------- EVENT LISTENERS ----------
+  searchInput.addEventListener('input', (e) => {
+    renderFoodGrid(e.target.value);
+  });
+
+  addBtn.addEventListener('click', addToMeal);
+
+  gramsInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addToMeal();
+  });
+
+  clearMealBtn.addEventListener('click', clearMeal);
+
+  // ----- SAVE CURRENT MEAL BUTTON (inject dynamically) -----
+  const saveMealBtn = document.createElement('button');
+  saveMealBtn.className = 'secondary small';
+  saveMealBtn.textContent = '💾 Save meal';
+  saveMealBtn.addEventListener('click', promptSaveMeal);
+  document.querySelector('.meal-header').appendChild(saveMealBtn);
+
+  // ----- INIT -----
+  loadSavedMeals();
+  renderFoodGrid();
+  renderMealTable();
+  updateTotalsAndBreakdown();
+  renderSavedMeals();
+  // select first food by default? no, leave unselected.
+</script>
+</body>
+</html>
