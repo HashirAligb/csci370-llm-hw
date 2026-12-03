@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weight & Calorie Trend Tracker</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#f59e0b; --bad:#f87171; --good:#4ade80; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:820px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; font-size:.95rem; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:1.05rem; margin:0 0 12px; }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; align-items:end; }
+  label { display:flex; flex-direction:column; font-size:.8rem; color:var(--muted); gap:4px; }
+  input { padding:9px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:var(--text); font-size:1rem; }
+  button { padding:10px 14px; border:0; border-radius:8px; background:var(--accent); color:#0f172a; font-weight:600; cursor:pointer; font-size:.95rem; }
+  button:hover { filter:brightness(1.1); }
+  .err { color:var(--bad); font-size:.85rem; min-height:1.2em; margin-top:8px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+  .stat { background:#0f172a; border-radius:10px; padding:12px; }
+  .stat .k { color:var(--muted); font-size:.8rem; }
+  .stat .v { font-size:1.35rem; font-weight:700; margin-top:4px; }
+  canvas { width:100%; height:260px; display:block; }
+  .legend { display:flex; gap:16px; font-size:.8rem; color:var(--muted); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #334155; }
+  th { color:var(--muted); font-weight:500; font-size:.8rem; }
+  .del { background:transparent; color:var(--bad); padding:4px 8px; font-size:.85rem; }
+  .empty { color:var(--muted); text-align:center; padding:20px 0; }
+  .note { color:var(--muted); font-size:.8rem; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Weight & Calorie Trend Tracker</h1>
+  <p class="sub">Log daily weight and calories. See your trend and your real maintenance calories.</p>
+
+  <div class="card">
+    <h2>Log entry</h2>
+    <form id="form">
+      <label>Date <input type="date" id="date" required></label>
+      <label>Weight (lbs) <input type="number" id="weight" step="0.1" placeholder="e.g. 175.4"></label>
+      <label>Calories <input type="number" id="cals" step="1" placeholder="e.g. 2100"></label>
+      <button type="submit">Save</button>
+    </form>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card">
+    <h2>Stats</h2>
+    <div class="stats">
+      <div class="stat"><div class="k">7-day avg weight</div><div class="v" id="sAvg">–</div></div>
+      <div class="stat"><div class="k">Change vs prev 7 days</div><div class="v" id="sChange">–</div></div>
+      <div class="stat"><div class="k">Avg calories (14 days)</div><div class="v" id="sCals">–</div></div>
+      <div class="stat"><div class="k">Est. maintenance</div><div class="v" id="sTdee">–</div></div>
+    </div>
+    <div class="note" id="tdeeNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Weight trend</h2>
+    <canvas id="chart"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--accent)"></span>Daily weight</span>
+      <span><span class="dot" style="background:var(--accent2)"></span>7-day average</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Entries</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Weight</th><th>Calories</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const KEY = "wctTracker.entries";
+let entries = load();
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {}
+}
+function todayStr() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function sorted() { return [...entries].sort((a, b) => a.date.localeCompare(b.date)); }
+function avg(arr) { return arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null; }
+function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+
+// Handle form submit: validate, then add or overwrite the entry for that date
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const date = document.getElementById("date").value;
+  const weight = parseFloat(document.getElementById("weight").value);
+  const cals = parseInt(document.getElementById("cals").value, 10);
+  const err = document.getElementById("err");
+
+  if (!date) return err.textContent = "Pick a date.";
+  if (date > todayStr()) return err.textContent = "Date can't be in the future.";
+  if (isNaN(weight) || weight < 50 || weight > 700) return err.textContent = "Enter a weight between 50 and 700 lbs.";
+  if (isNaN(cals) || cals < 0 || cals > 15000) return err.textContent = "Enter calories between 0 and 15000.";
+  err.textContent = "";
+
+  entries = entries.filter(x => x.date !== date);
+  entries.push({ date, weight, cals });
+  save();
+  document.getElementById("weight").value = "";
+  document.getElementById("cals").value = "";
+  render();
+});
+
+function del(date) {
+  entries = entries.filter(x => x.date !== date);
+  save();
+  render();
+}
+
+// 7-day moving average of weight for each sorted entry (trailing window by date)
+function movingAvg(list) {
+  return list.map(e => {
+    const win = list.filter(x => { const d = daysBetween(x.date, e.date); return d >= 0 && d < 7; });
+    return avg(win.map(x => x.weight));
+  });
+}
+
+function renderStats() {
+  const list = sorted();
+  const set = id => document.getElementById(id);
+  ["sAvg", "sChange", "sCals", "sTdee"].forEach(id => { set(id).textContent = "–"; set(id).style.color = ""; });
+  set("tdeeNote").textContent = "";
+  if (!list.length) return;
+
+  const last = list[list.length - 1].date;
+  const inRange = (lo, hi) => list.filter(x => { const d = daysBetween(x.date, last); return d >= lo && d <= hi; });
+
+  const cur = avg(inRange(0, 6).map(x => x.weight));
+  const prev = avg(inRange(7, 13).map(x => x.weight));
+  set("sAvg").textContent = cur.toFixed(1) + " lbs";
+  if (prev !== null) {
+    const ch = cur - prev;
+    set("sChange").textContent = (ch > 0 ? "+" : "") + ch.toFixed(1) + " lbs";
+    set("sChange").style.color = ch > 0 ? "var(--accent2)" : "var(--good)";
+  }
+
+  const recent = inRange(0, 13);
+  set("sCals").textContent = Math.round(avg(recent.map(x => x.cals))).toLocaleString();
+
+  // Maintenance estimate: avg calories + (weight lost per day * 3500)
+  if (list.length >= 7) {
+    const span = list.slice(-14);
+    const days = daysBetween(span[0].date, span[span.length - 1].date);
+    const ma = movingAvg(list).slice(-span.length);
+    if (days > 0) {
+      const change = ma[ma.length - 1] - ma[0];
+      const tdee = avg(span.map(x => x.cals)) - (change * 3500 / days);
+      set("sTdee").textContent = Math.round(tdee).toLocaleString();
+      set("tdeeNote").textContent = `Based on ${span.length} entries over ${days} days. More consistent logging = better estimate.`;
+    }
+  } else {
+    set("tdeeNote").textContent = `Log ${7 - list.length} more day(s) to estimate maintenance calories.`;
+  }
+}
+
+function renderChart() {
+  const c = document.getElementById("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const ctx = c.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const list = sorted();
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "12px system-ui";
+  if (list.length < 2) {
+    ctx.textAlign = "center";
+    ctx.fillText("Log at least 2 days to see your trend", W / 2, H / 2);
+    return;
+  }
+
+  const ma = movingAvg(list);
+  const ws = list.map(x => x.weight).concat(ma);
+  let lo = Math.min(...ws), hi = Math.max(...ws);
+  if (hi - lo < 2) { lo -= 1; hi += 1; }
+  const pad = { l: 44, r: 12, t: 12, b: 26 };
+  const t0 = new Date(list[0].date).getTime(), t1 = new Date(list[list.length - 1].date).getTime();
+  const x = d => pad.l + ((new Date(d).getTime() - t0) / (t1 - t0)) * (W - pad.l - pad.r);
+  const y = v => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
+
+  // Grid + y labels
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, yy = y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.fillText(v.toFixed(1), pad.l - 6, yy + 4);
+  }
+  // X labels (first, last)
+  ctx.textAlign = "left"; ctx.fillText(list[0].date.slice(5), pad.l, H - 8);
+  ctx.textAlign = "right"; ctx.fillText(list[list.length - 1].date.slice(5), W - pad.r, H - 8);
+
+  // Daily weight line + points
+  ctx.strokeStyle = "#38bdf8"; ctx.fillStyle = "#38bdf8"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); list.forEach((e, i) => i ? ctx.lineTo(x(e.date), y(e.weight)) : ctx.moveTo(x(e.date), y(e.weight))); ctx.stroke();
+  list.forEach(e => { ctx.beginPath(); ctx.arc(x(e.date), y(e.weight), 3, 0, Math.PI * 2); ctx.fill(); });
+
+  // Moving average line
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); list.forEach((e, i) => i ? ctx.lineTo(x(e.date), y(ma[i])) : ctx.moveTo(x(e.date), y(ma[i]))); ctx.stroke();
+}
+
+function renderTable() {
+  const rows = document.getElementById("rows");
+  const list = sorted().reverse();
+  if (!list.length) { rows.innerHTML = `<tr><td colspan="4" class="empty">No entries yet. Log your first day above.</td></tr>`; return; }
+  rows.innerHTML = list.map(e => `
+    <tr><td>${e.date}</td><td>${e.weight.toFixed(1)} lbs</td><td>${e.cals.toLocaleString()}</td>
+    <td><button class="del" onclick="del('${e.date}')">Delete</button></td></tr>`).join("");
+}
+
+function render() { renderStats(); renderChart(); renderTable(); }
+
+document.getElementById("date").value = todayStr();
+window.addEventListener("resize", renderChart);
+render();
+</script>
+</body>
+</html>

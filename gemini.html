@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calorie Goal Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --cut-accent: #d97706;
+      --cut-bg: #fffbeb;
+      --maintain-accent: #059669;
+      --maintain-bg: #ecfdf5;
+      --bulk-accent: #7c3aed;
+      --bulk-bg: #f5f3ff;
+      --protein-accent: #0284c7;
+      --protein-bg: #f0f9ff;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    input.invalid {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+    }
+
+    .height-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-with-unit {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-unit input {
+      padding-right: 38px;
+    }
+
+    .unit-tag {
+      position: absolute;
+      right: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .radio-option {
+      position: relative;
+    }
+
+    .radio-option input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .radio-option label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      margin: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all 0.15s ease;
+      background: var(--surface);
+    }
+
+    .radio-option input:checked + label {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .radio-option input:focus-visible + label {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .error-msg {
+      color: var(--error);
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-top: 5px;
+      min-height: 1.1em;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--primary);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-submit:active {
+      transform: translateY(1px);
+    }
+
+    /* Results Section */
+    #results {
+      display: none;
+    }
+
+    #results.visible {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .baseline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .metric-box {
+      background: var(--surface-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 4px 0 2px;
+    }
+
+    .metric-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .goals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .goal-card {
+      border-radius: 10px;
+      padding: 16px 14px;
+      text-align: center;
+      border: 1.5px solid transparent;
+    }
+
+    .goal-card.cut {
+      background: var(--cut-bg);
+      border-color: #fde68a;
+    }
+    .goal-card.cut .goal-tag { color: var(--cut-accent); }
+
+    .goal-card.maintain {
+      background: var(--maintain-bg);
+      border-color: #a7f3d0;
+    }
+    .goal-card.maintain .goal-tag { color: var(--maintain-accent); }
+
+    .goal-card.bulk {
+      background: var(--bulk-bg);
+      border-color: #ddd6fe;
+    }
+    .goal-card.bulk .goal-tag { color: var(--bulk-accent); }
+
+    .goal-tag {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .goal-cals {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 6px 0 2px;
+      color: var(--text);
+    }
+
+    .goal-delta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .protein-banner {
+      background: var(--protein-bg);
+      border: 1.5px solid #bae6fd;
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .protein-banner-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--protein-accent);
+    }
+
+    .protein-banner-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .protein-amount {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .breakdown-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .breakdown-list li {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      padding-left: 14px;
+      border-left: 3px solid var(--primary);
+    }
+
+    .breakdown-list strong {
+      color: var(--text);
+    }
+
+    .formula-note {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .warning-note {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid,
+      .baseline-grid,
+      .goals-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .protein-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Calorie Goal Calculator</h1>
+      <p>Estimate your daily maintenance calories, goal targets, and protein intake.</p>
+    </header>
+
+    <main>
+      <section class="card" aria-label="Calculator Inputs">
+        <form id="calcForm" novalidate>
+          <div class="form-grid">
+            <!-- Sex -->
+            <div class="form-group">
+              <label>Biological Sex</label>
+              <div class="radio-group" role="radiogroup" aria-label="Biological Sex">
+                <div class="radio-option">
+                  <input type="radio" id="sexMale" name="sex" value="male" checked />
+                  <label for="sexMale">Male</label>
+                </div>
+                <div class="radio-option">
+                  <input type="radio" id="sexFemale" name="sex" value="female" />
+                  <label for="sexFemale">Female</label>
+                </div>
+              </div>
+              <div class="error-msg" id="sexError"></div>
+            </div>
+
+            <!-- Age -->
+            <div class="form-group">
+              <label for="age">Age</label>
+              <div class="input-with-unit">
+                <input type="number" id="age" name="age" min="15" max="120" step="1" placeholder="e.g. 28" required />
+                <span class="unit-tag">yrs</span>
+              </div>
+              <div class="error-msg" id="ageError"></div>
+            </div>
+
+            <!-- Height -->
+            <div class="form-group">
+              <label for="heightFt">Height</label>
+              <div class="height-row">
+                <div class="input-with-unit">
+                  <input type="number" id="heightFt" name="heightFt" min="1" max="8" step="1" placeholder="5" aria-label="Feet" required />
+                  <span class="unit-tag">ft</span>
+                </div>
+                <div class="input-with-unit">
+                  <input type="number" id="heightIn" name="heightIn" min="0" max="11.9" step="0.5" placeholder="10" aria-label="Inches" required />
+                  <span class="unit-tag">in</span>
+                </div>
+              </div>
+              <div class="error-msg" id="heightError"></div>
+            </div>
+
+            <!-- Weight -->
+            <div class="form-group">
+              <label for="weight">Weight</label>
+              <div class="input-with-unit">
+                <input type="number" id="weight" name="weight" min="50" max="1000" step="0.1" placeholder="e.g. 175" required />
+                <span class="unit-tag">lbs</span>
+              </div>
+              <div class="error-msg" id="weightError"></div>
+            </div>
+
+            <!-- Activity Level -->
+            <div class="form-group full-width">
+              <label for="activity">Activity Level</label>
+              <select id="activity" name="activity">
+                <option value="1.2">Sedentary (1.2×) — Little or no formal exercise, desk job</option>
+                <option value="1.375">Lightly Active (1.375×) — Light exercise or sports 1–3 days/week</option>
+                <option value="1.55" selected>Moderately Active (1.55×) — Moderate exercise 3–5 days/week</option>
+                <option value="1.725">Active (1.725×) — Hard exercise or sports 6–7 days/week</option>
+                <option value="1.9">Very Active (1.9×) — Very intense daily training or physical labor</option>
+              </select>
+              <div class="error-msg" id="activityError"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-submit">Calculate Calorie &amp; Protein Goals</button>
+        </form>
+      </section>
+
+      <section class="card" id="results" aria-live="polite">
+        <h2 class="section-title">Your Daily Energy &amp; Protein Targets</h2>
+
+        <div class="baseline-grid">
+          <div class="metric-box">
+            <div class="metric-label">Basal Metabolic Rate (BMR)</div>
+            <div class="metric-value" id="bmrValue">—</div>
+            <div class="metric-sub">Calories burned at complete rest</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Maintenance (TDEE)</div>
+            <div class="metric-value" id="tdeeValue">—</div>
+            <div class="metric-sub" id="tdeeMultiplierText">Total daily energy expenditure</div>
+          </div>
+        </div>
+
+        <div class="goals-grid">
+          <div class="goal-card cut">
+            <div class="goal-tag">Cut (Fat Loss)</div>
+            <div class="goal-cals" id="cutValue">—</div>
+            <div class="goal-delta">TDEE − 500 kcal/day</div>
+          </div>
+          <div class="goal-card maintain">
+            <div class="goal-tag">Maintain</div>
+            <div class="goal-cals" id="maintainValue">—</div>
+            <div class="goal-delta">Equal to TDEE</div>
+          </div>
+          <div class="goal-card bulk">
+            <div class="goal-tag">Bulk (Muscle Gain)</div>
+            <div class="goal-cals" id="bulkValue">—</div>
+            <div class="goal-delta">TDEE + 300 kcal/day</div>
+          </div>
+        </div>
+
+        <div class="warning-note" id="lowCalorieWarning">
+          Note: Your calculated cut target falls below 1,200 kcal/day. Very low-calorie intakes can make it difficult to meet micronutrient needs—consider a smaller deficit (e.g., −250 to −350 kcal) or consult a healthcare professional.
+        </div>
+
+        <div class="protein-banner" style="margin-top: 16px;">
+          <div>
+            <div class="protein-banner-title">Recommended Daily Protein</div>
+            <div class="protein-banner-desc" id="proteinSubtext">1g per lb of body weight to support muscle retention and recovery</div>
+          </div>
+          <div class="protein-amount" id="proteinValue">—</div>
+        </div>
+
+        <h3 class="section-title" style="font-size: 1rem;">How Each Number Was Calculated</h3>
+        <ul class="breakdown-list" id="explanationList"></ul>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById("calcForm");
+      const ageInput = document.getElementById("age");
+      const heightFtInput = document.getElementById("heightFt");
+      const heightInInput = document.getElementById("heightIn");
+      const weightInput = document.getElementById("weight");
+      const activitySelect = document.getElementById("activity");
+
+      const errors = {
+        sex: document.getElementById("sexError"),
+        age: document.getElementById("ageError"),
+        height: document.getElementById("heightError"),
+        weight: document.getElementById("weightError"),
+      };
+
+      const resultsSection = document.getElementById("results");
+      const bmrValueEl = document.getElementById("bmrValue");
+      const tdeeValueEl = document.getElementById("tdeeValue");
+      const tdeeMultiplierTextEl = document.getElementById("tdeeMultiplierText");
+      const cutValueEl = document.getElementById("cutValue");
+      const maintainValueEl = document.getElementById("maintainValue");
+      const bulkValueEl = document.getElementById("bulkValue");
+      const proteinValueEl = document.getElementById("proteinValue");
+      const proteinSubtextEl = document.getElementById("proteinSubtext");
+      const explanationListEl = document.getElementById("explanationList");
+      const lowCalorieWarningEl = document.getElementById("lowCalorieWarning");
+
+      function clearFieldError(inputEl, errorEl) {
+        inputEl.classList.remove("invalid");
+        errorEl.textContent = "";
+      }
+
+      [
+        [ageInput, errors.age],
+        [heightFtInput, errors.height],
+        [heightInInput, errors.height],
+        [weightInput, errors.weight],
+      ].forEach(([input, errorEl]) => {
+        input.addEventListener("input", () => clearFieldError(input, errorEl));
+      });
+
+      function validateInputs() {
+        let isValid = true;
+
+        // Reset all errors
+        Object.values(errors).forEach((el) => (el.textContent = ""));
+        [ageInput, heightFtInput, heightInInput, weightInput].forEach((el) =>
+          el.classList.remove("invalid")
+        );
+
+        // Sex
+        const selectedSex = form.querySelector('input[name="sex"]:checked');
+        if (!selectedSex) {
+          errors.sex.textContent = "Please select a biological sex.";
+          isValid = false;
+        }
+
+        // Age
+        const ageRaw = ageInput.value.trim();
+        const age = Number(ageRaw);
+        if (ageRaw === "") {
+          errors.age.textContent = "Age is required.";
+          ageInput.classList.add("invalid");
+          isValid = false;
+        } else if (Number.isNaN(age) || age <= 0) {
+          errors.age.textContent = "Age must be greater than 0.";
+          ageInput.classList.add("invalid");
+          isValid = false;
+        } else if (age < 15 || age > 120) {
+          errors.age.textContent = "Enter an age between 15 and 120.";
+          ageInput.classList.add("invalid");
+          isValid = false;
+        }
+
+        // Height (ft and in)
+        const ftRaw = heightFtInput.value.trim();
+        const inRaw = heightInInput.value.trim();
+        const ft = Number(ftRaw);
+        const inches = Number(inRaw);
+
+        if (ftRaw === "" || inRaw === "") {
+          errors.height.textContent = "Both feet and inches are required (enter 0 if exact feet).";
+          if (ftRaw === "") heightFtInput.classList.add("invalid");
+          if (inRaw === "") heightInInput.classList.add("invalid");
+          isValid = false;
+        } else if (Number.isNaN(ft) || Number.isNaN(inches) || ft < 0 || inches < 0) {
+          errors.height.textContent = "Height values cannot be negative.";
+          if (ft < 0 || Number.isNaN(ft)) heightFtInput.classList.add("invalid");
+          if (inches < 0 || Number.isNaN(inches)) heightInInput.classList.add("invalid");
+          isValid = false;
+        } else if (ft === 0 && inches === 0) {
+          errors.height.textContent = "Total height must be greater than 0.";
+          heightFtInput.classList.add("invalid");
+          heightInInput.classList.add("invalid");
+          isValid = false;
+        } else if (ft > 8 || inches >= 12) {
+          errors.height.textContent = "Enter 1–8 ft and 0–11.9 in.";
+          if (ft > 8) heightFtInput.classList.add("invalid");
+          if (inches >= 12) heightInInput.classList.add("invalid");
+          isValid = false;
+        }
+
+        // Weight
+        const weightRaw = weightInput.value.trim();
+        const weight = Number(weightRaw);
+        if (weightRaw === "") {
+          errors.weight.textContent = "Weight is required.";
+          weightInput.classList.add("invalid");
+          isValid = false;
+        } else if (Number.isNaN(weight) || weight <= 0) {
+          errors.weight.textContent = "Weight must be greater than 0 lbs.";
+          weightInput.classList.add("invalid");
+          isValid = false;
+        } else if (weight < 50 || weight > 1000) {
+          errors.weight.textContent = "Enter a weight between 50 and 1,000 lbs.";
+          weightInput.classList.add("invalid");
+          isValid = false;
+        }
+
+        if (!isValid) return null;
+
+        return {
+          sex: selectedSex.value,
+          age,
+          ft,
+          inches,
+          weightLbs: weight,
+          multiplier: Number(activitySelect.value),
+          activityLabel: activitySelect.options[activitySelect.selectedIndex].text.split(" — ")[0],
+        };
+      }
+
+      function formatNum(num) {
+        return Math.round(num).toLocaleString("en-US");
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const data = validateInputs();
+        if (!data) return;
+
+        // Unit conversions for Mifflin-St Jeor
+        const totalInches = data.ft * 12 + data.inches;
+        const heightCm = totalInches * 2.54;
+        const weightKg = data.weightLbs * 0.45359237;
+
+        // Mifflin-St Jeor Equation:
+        // Male:   10 * weight(kg) + 6.25 * height(cm) - 5 * age(y) + 5
+        // Female: 10 * weight(kg) + 6.25 * height(cm) - 5 * age(y) - 161
+        const sexConstant = data.sex === "male" ? 5 : -161;
+        const bmr = 10 * weightKg + 6.25 * heightCm - 5 * data.age + sexConstant;
+
+        // TDEE & Goals
+        const tdee = bmr * data.multiplier;
+        const cutCalories = Math.max(0, tdee - 500);
+        const maintainCalories = tdee;
+        const bulkCalories = tdee + 300;
+
+        // Protein (1g per lb)
+        const proteinGrams = Math.round(data.weightLbs);
+        const proteinCalories = proteinGrams * 4;
+
+        // Render Metric Values
+        bmrValueEl.textContent = `${formatNum(bmr)} kcal`;
+        tdeeValueEl.textContent = `${formatNum(tdee)} kcal`;
+        tdeeMultiplierTextEl.textContent = `BMR × ${data.multiplier} (${data.activityLabel.split(" (")[0]})`;
+
+        cutValueEl.textContent = `${formatNum(cutCalories)} kcal`;
+        maintainValueEl.textContent = `${formatNum(maintainCalories)} kcal`;
+        bulkValueEl.textContent = `${formatNum(bulkCalories)} kcal`;
+
+        proteinValueEl.textContent = `${formatNum(proteinGrams)} g / day`;
+        proteinSubtextEl.textContent = `1g × ${data.weightLbs} lbs body weight (~${formatNum(proteinCalories)} kcal from protein)`;
+
+        // Low-calorie safety note
+        lowCalorieWarningEl.style.display = cutCalories < 1200 ? "block" : "none";
+
+        // Build plain-English step-by-step explanation
+        const signDisplay = data.sex === "male" ? "+ 5" : "− 161";
+        explanationListEl.innerHTML = `
+          <li>
+            <strong>Unit Conversions:</strong> Your height of ${data.ft} ft ${data.inches} in (${totalInches} in) converts to <strong>${heightCm.toFixed(1)} cm</strong>, and your weight of ${data.weightLbs} lbs converts to <strong>${weightKg.toFixed(1)} kg</strong>.
+          </li>
+          <li>
+            <strong>BMR (${formatNum(bmr)} kcal):</strong> Calculated using the Mifflin-St Jeor formula for ${data.sex === "male" ? "males" : "females"}:
+            <span class="formula-note">(10 × ${weightKg.toFixed(1)} kg) + (6.25 × ${heightCm.toFixed(1)} cm) − (5 × ${data.age}) ${signDisplay}</span>. This is your baseline energy burn at complete rest.
+          </li>
+          <li>
+            <strong>TDEE / Maintenance (${formatNum(tdee)} kcal):</strong> Multiplied your BMR (${formatNum(bmr)} kcal) by <strong>${data.multiplier}</strong> (${data.activityLabel}) to account for daily movement and exercise.
+          </li>
+          <li>
+            <strong>Calorie Targets:</strong> Subtracted <strong>500 kcal</strong> from TDEE for a steady ~1 lb/week fat-loss cut (<strong>${formatNum(cutCalories)} kcal</strong>), kept TDEE as-is for maintenance (<strong>${formatNum(maintainCalories)} kcal</strong>), and added <strong>300 kcal</strong> for a lean muscle-building surplus (<strong>${formatNum(bulkCalories)} kcal</strong>).
+          </li>
+          <li>
+            <strong>Daily Protein (${formatNum(proteinGrams)} g):</strong> Set at <strong>1 gram per pound</strong> of body weight (1 × ${data.weightLbs} lbs = ${formatNum(proteinGrams)} g), which equals ${formatNum(proteinCalories)} kcal (at 4 kcal/g) and leaves the remainder of your calorie budget for carbohydrates and fats.
+          </li>
+        `;
+
+        resultsSection.classList.add("visible");
+        resultsSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    })();
+  </script>
+</body>
+</html>
